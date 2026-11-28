@@ -72,11 +72,22 @@ def kl_divergence_gaussians(mean_p, cov_p, mean_q, cov_q):
         cov_q (np.ndarray): Covariance matrix of distribution Q.        
     """
     d = mean_p.shape[0]
+
+    # Guard against a singular cov_q (the normal case for this repo's
+    # low-rank data): hoist the slogdet already computed below and bail
+    # out when Q is degenerate. D_KL(P || Q) is +inf whenever Q is
+    # degenerate and P is absolutely continuous (the supports are
+    # mutually singular), so +inf is the mathematically correct value,
+    # not just a guard against the LinAlgError np.linalg.inv raises.
+    # (GLM's fix, verified by executing the repo's own low-rank setup;
+    # bit-identical to the original on invertible inputs.)
+    sign_q, abslogdet_q = np.linalg.slogdet(cov_q)
+    if sign_q <= 0:
+        return np.inf
     cov_q_inv = np.linalg.inv(cov_q)
-    
+
     term1 = np.trace(cov_q_inv @ cov_p)
     term2 = (mean_q - mean_p).T @ cov_q_inv @ (mean_q - mean_p)
-    sign_q, abslogdet_q = np.linalg.slogdet(cov_q)
     sign_p, abslogdet_p = np.linalg.slogdet(cov_p)
     term3 = sign_q * abslogdet_q - sign_p * abslogdet_p
     #term3 = np.log(np.linalg.det(cov_q) / np.linalg.det(cov_p) + 1e-10)  # Added small constant for numerical stability

@@ -4,6 +4,13 @@ import torch
 import torch.distributions as dist
 
 def generate_data(type, n_samples, INPUT_DIM, RANK, CENTER, device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')):
+    _ACCEPTED_TYPES = ('two_moons', 'swiss_roll', 'low_rank_Gaussian')
+    if type not in _ACCEPTED_TYPES:
+        raise ValueError(
+            f"Unknown data type {type!r}. Accepted types are: "
+            "'two_moons', 'swiss_roll', 'low_rank_Gaussian'."
+        )
+
     # #####################################
     # # Generate Two-moons dataset
     # #####################################
